@@ -81,7 +81,7 @@ Within individual days, we normalized SO₂ to that day's median and tracked it 
 ![SO2 relative to daily median around sky-condition changes](docs/figures/sky-change.png)
 *SO₂ relative to the day's median, two hours before and after the sky changed.*
 
-**Why might cloudy scans still read higher?** Low clouds scatter light into the scanner's line of sight that never passed through the plume. This *light dilution* lowers the measured SO₂ columns. But an emission rate depends on the total SO₂ summed across the plume cross section, not on the peak. Simulations by Kushner et al. (2025) show that as low clouds thicken, the plume appears increasingly wide while its peak columns drop. A wider, flatter plume can add up to more total SO₂ even though no single measurement is higher, which would raise cloudy-day emission rates overall. (Thanks to Christoph Kern for pointing to this mechanism.)
+**Why might cloudy scans still read higher?** Low clouds scatter light into the scanner's line of sight that never passed through the plume. This *light dilution* lowers the measured SO₂ columns. But an emission rate depends on the total SO₂ summed across the plume cross section, not on the peak. Simulations by Kushner et al. (2025) show that as low clouds thicken, the plume appears increasingly wide while its peak columns drop. A wider, flatter plume can add up to more total SO₂ even though no single measurement is higher, which would raise cloudy-day emission rates overall.
 
 ### 2. Low wind speeds likely lead to underestimates
 
