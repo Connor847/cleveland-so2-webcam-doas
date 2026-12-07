@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fafaf8">
+<title>What Webcams Can Tell Us About Volcanic Plumes and SO₂ at Cleveland Volcano</title>
+<meta name="description" content="A fine-tuned image segmentation model turns years of hourly webcam images into data, and tests how clouds, wind and the visible plume relate to scanning DOAS SO₂ measurements at Cleveland Volcano, Alaska. AGU Fall Meeting 2026.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What Webcams Can Tell Us About Volcanic Plumes and SO₂ at Cleveland Volcano">
+<meta property="og:description" content="Clouds, wind speed and plume size versus SO₂ emission rates, from years of webcam images and scanning DOAS data. AGU Fall Meeting 2026.">
+<meta property="og:url" content="https://connor847.github.io/cleveland-so2-webcam-doas/">
+<meta property="og:image" content="https://connor847.github.io/cleveland-so2-webcam-doas/figures/clne-station.jpg">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --surface: #ffffff;
+    --ink: #1f2626;
+    --ink-2: #5c6565;
+    --ink-3: #8a9191;
+    --line: #e1e5e3;
+    --accent: #b4441e;          /* ember */
+    --accent-soft: #f7ebe5;
+    --clear: #1baf7a;           /* matches the figures */
+    --cloudy: #6250d6;
+    --radius: 12px;
+    --wrap: 900px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'DM Sans', Arial, sans-serif;
+    font-size: 17px; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  img { max-width: 100%; display: block; }
+  .skip { position: absolute; left: -999px; }
+  .skip:focus { left: 1rem; top: 1rem; background: var(--ink); color: #fff; padding: .5rem 1rem; border-radius: 8px; z-index: 10; }
+  .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 24px; }
+
+  /* nav */
+  .nav { position: sticky; top: 0; z-index: 5; background: rgba(250,250,248,.88); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line); }
+  .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 600; font-size: 15px; }
+  .brand:hover { text-decoration: none; }
+  .brand-mark { width: 18px; height: 18px; position: relative; }
+  .brand-mark::before { content: ''; position: absolute; inset: 0; clip-path: polygon(50% 8%, 100% 100%, 0 100%); background: var(--ink); }
+  .brand-mark::after { content: ''; position: absolute; left: 6px; top: -2px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .nav-links { display: flex; gap: 22px; font-size: 14px; }
+  .nav-links a { color: var(--ink-2); }
+  .nav-links a:hover { color: var(--ink); text-decoration: none; }
+
+  /* hero */
+  .hero { padding: 56px 0 40px; }
+  .hero-grid { max-width: 900px; }
+  .hero-grid h1 { max-width: 760px; }
+  .hero-grid .tldr { max-width: 720px; margin-bottom: 0; }
+  .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 14px; }
+  h1 { font-size: clamp(30px, 4.4vw, 42px); line-height: 1.12; letter-spacing: -1.4px; font-weight: 650; margin: 0 0 22px; }
+  h1 .hl { color: var(--accent); }
+  .authors { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; padding: 0; margin: 0 0 8px; font-weight: 500; font-size: 16px; }
+  .affil { font-size: 13.5px; color: var(--ink-2); margin: 0 0 22px; line-height: 1.5; }
+  .tldr { font-size: 16px; color: var(--ink-2); margin: 0 0 24px; }
+  .tldr strong { color: var(--ink); font-weight: 600; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 500; padding: 9px 15px;
+    border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--ink); transition: border-color .15s, background .15s; }
+  .btn:hover { text-decoration: none; border-color: var(--ink-3); }
+  .btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .btn.primary:hover { background: #333c3c; }
+  .btn svg { width: 15px; height: 15px; }
+
+  /* hero image */
+  .banner { margin: 44px 0 0; }
+  .banner img { width: 100%; height: auto; border-radius: 16px; aspect-ratio: 16/8; object-fit: cover; object-position: 50% 55%; }
+  figcaption { font-size: 13.5px; color: var(--ink-2); margin-top: 10px; line-height: 1.55; }
+
+  /* sections */
+  section.block { padding: 56px 0 8px; }
+  .kicker { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h2 { font-size: clamp(26px, 3.4vw, 34px); line-height: 1.2; letter-spacing: -1px; font-weight: 550; margin: 0 0 20px; }
+  h3 { font-size: 21px; line-height: 1.3; letter-spacing: -.3px; font-weight: 600; margin: 44px 0 12px; }
+  h3 .n { color: var(--accent); margin-right: 6px; }
+  p { margin: 0 0 16px; }
+  .prose li { margin-bottom: 8px; }
+  .lead { font-size: 19px; color: var(--ink); line-height: 1.6; }
+  .muted { color: var(--ink-2); }
+  .q { counter-reset: q; list-style: none; padding: 0; margin: 20px 0 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .q li { counter-increment: q; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; font-size: 15.5px; color: var(--ink-2); }
+  .q li::before { content: 'Q' counter(q); display: block; font-size: 12px; font-weight: 600; letter-spacing: .1em; color: var(--accent); margin-bottom: 4px; }
+  .q li strong { color: var(--ink); font-weight: 600; }
+
+  figure.fig { margin: 28px 0 32px; }
+  figure.fig img { width: 100%; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; }
+  figure.fig.photo img { padding: 0; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .pair figure.fig { margin: 8px 0 12px; }
+  .pair figure.fig img { aspect-ratio: 4/3; object-fit: cover; }
+
+  .callout { background: var(--accent-soft); border-radius: var(--radius); padding: 20px 22px; margin: 8px 0 24px; }
+  .callout h4 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
+  .callout p { margin: 0 0 10px; font-size: 16px; }
+  .callout p:last-child { margin-bottom: 0; }
+
+  .bullets { list-style: none; padding: 0; margin: 0 0 16px; }
+  .bullets li { position: relative; padding-left: 20px; margin-bottom: 10px; }
+  .bullets li::before { content: ''; position: absolute; left: 2px; top: .7em; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .bullets strong { font-weight: 600; }
+
+  .takeaways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 8px 0 20px; }
+  .takeaways div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; font-size: 15px; color: var(--ink-2); line-height: 1.55; }
+  .takeaways strong { display: block; color: var(--ink); font-size: 16.5px; font-weight: 600; margin-bottom: 6px; line-height: 1.35; }
+
+  /* code */
+  .code { position: relative; background: #1f2626; color: #e8ecea; border-radius: var(--radius); margin: 14px 0 24px; overflow: hidden; }
+  .code-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; font-size: 12px; color: #9aa4a2;
+    border-bottom: 1px solid #323b3b; font-family: 'DM Mono', monospace; }
+  .copy { background: none; border: 1px solid #3d4747; color: #cfd6d4; font: 500 12px 'DM Sans', sans-serif; padding: 3px 10px; border-radius: 7px; cursor: pointer; }
+  .copy:hover { border-color: #6b7676; }
+  pre { margin: 0; padding: 16px 18px; overflow-x: auto; font-family: 'DM Mono', monospace; font-size: 13.5px; line-height: 1.65; }
+  code.inline { font-family: 'DM Mono', monospace; font-size: .88em; background: #eef0ee; padding: 1px 6px; border-radius: 5px; }
+
+  table.data { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 10px 0 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  table.data th, table.data td { text-align: left; padding: 11px 14px; border-top: 1px solid var(--line); vertical-align: top; }
+  table.data th { background: #f2f4f2; font-weight: 600; border-top: 0; }
+  table.data td:first-child { font-family: 'DM Mono', monospace; font-size: 13px; white-space: nowrap; }
+
+  .refs { font-size: 14.5px; color: var(--ink-2); padding-left: 18px; }
+  .refs li { margin-bottom: 8px; }
+
+  footer { margin-top: 72px; border-top: 1px solid var(--line); padding: 28px 0 48px; font-size: 14px; color: var(--ink-2); }
+  footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+  @media (max-width: 820px) {
+    .takeaways, .q, .pair { grid-template-columns: 1fr; }
+    .nav-links { gap: 14px; }
+    .nav-links a.hide-sm { display: none; }
+    .banner img { aspect-ratio: 16/9; }
+    table.data td:first-child { white-space: normal; word-break: break-all; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="nav" aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span>Cleveland SO₂</a>
+    <div class="nav-links">
+      <a href="#overview">Overview</a>
+      <a href="#method" class="hide-sm">Method</a>
+      <a href="#results">Results</a>
+      <a href="#code" class="hide-sm">Code</a>
+      <a href="#cite">Cite</a>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+  <header class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">December 2026 · AGU Fall Meeting</p>
+        <h1>What webcams can tell us about volcanic plumes and <span class="hl">SO₂</span> at Cleveland Volcano</h1>
+        <ul class="authors">
+          <li>Connor Feldman</li><li>Einat Lev</li><li>Christoph Kern</li><li>Skye Kushner</li><li>Terry Plank</li>
+        </ul>
+        <p class="affil">Lamont-Doherty Earth Observatory, Columbia University · U.S. Geological Survey · University of Alaska Anchorage · AVERT</p>
+        <p class="tldr"><strong>TL;DR:</strong> We fine-tuned an image segmentation model on hourly webcam images and matched it to years of scanning DOAS gas measurements. <strong>Clouds don't cause a jump in SO₂ readings, low wind speeds likely cause underestimates, and the visible plume can't stand in for a gas instrument.</strong></p>
+      </div>
+
+    </div>
+
+    <div class="wrap">
+      <figure class="banner">
+        <img src="figures/clne-station.jpg" alt="AVERT CLNE monitoring station with solar panels on the northeast flank of snow-capped Cleveland Volcano" width="1600" height="900">
+        <figcaption>The AVERT CLNE station on Cleveland's northeast flank, home to the DOAS scanner and webcam used here.</figcaption>
+      </figure>
+    </div>
+  </header>
+
+  <section class="block" id="overview">
+    <div class="wrap prose">
+      <p class="kicker">Overview</p>
+      <h2>Why measure volcanic gas at all?</h2>
+      <p class="lead">Sulfur dioxide (SO₂) output scales with the volume of magma involved, so a rise or fall in SO₂ can signal a change in magma conditions beneath the surface.</p>
+      <p>At open-vent volcanoes, which degas continuously, SO₂ is commonly measured with a scanning DOAS instrument (Differential Optical Absorption Spectroscopy). The scanner sweeps across the sky downwind of the vent and measures how much SO₂ sunlight passes through in each direction. Adding those column measurements across the plume gives the amount of SO₂ in one cross section; multiplying by the plume's speed, taken from a weather model, gives an emission rate in kilograms per second. Because the scanner can sit kilometers from the vent, observatories can monitor from a safer spot.</p>
+      <p>Mount Cleveland sits in the Islands of Four Mountains in Alaska's Aleutian chain. It degasses continuously and rarely shows ground deformation, which makes gas data especially valuable there. AVERT (Anticipating Volcanic Eruptions in Real Time), a Gordon and Betty Moore Foundation-funded collaboration led by Lamont-Doherty Earth Observatory, installed a network there in fall 2022: a "super-site" on the northeast flank (CLNE) with a seismometer, GNSS, a DOAS scanner, and visible and thermal cameras, plus a second DOAS scanner at CLES on the east side.</p>
+      <p>The Aleutians are cloudy much of the time, and a DOAS scanner has to look through that weather. That raised two questions:</p>
+      <ol class="q">
+        <li><strong>Do low clouds affect DOAS SO₂ emission rates?</strong></li>
+        <li><strong>Does the size of the visible plume track the SO₂ the DOAS measures?</strong> If it did, a webcam could stand in for gas measurements at volcanoes that have a camera but no DOAS.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="block" id="method">
+    <div class="wrap">
+      <div class="prose">
+        <p class="kicker">Method</p>
+        <h2>Teaching a model to read the webcam</h2>
+        <p>Looking through thousands of hourly images by hand was not practical, so we automated it with VIGIA-PlumeNet (Giffard-Roisin et al., <em>Volcanica</em>). The model is built on Meta's DINOv2 image encoder and labels every pixel of a volcano image as land, eruption column, ash emission, non-ash emission, lava, or background/sky. It was designed for volcanoes in general; we fine-tuned it on Cleveland imagery.</p>
+        <p>SO₂ emission rates and wind come from the 2026 USGS data release by Kern et al. (NOVAC scanning DOAS at CLNE and CLES, with wind from the ERA5 reanalysis). Each scan is matched to the nearest webcam image within 30 minutes, and the segmentation gives two things per image:</p>
+        <ul class="bullets">
+          <li><strong>Edifice visibility.</strong> The summit outline traced on a clear day is compared with what the model can still see. Each scan is labeled clear or cloudy depending on whether the summit is visible or hidden.</li>
+          <li><strong>Plume size and direction.</strong> Plume area as a share of the image, and the direction of a line from the vent to the plume centroid.</li>
+        </ul>
+      </div>
+      <div class="pair">
+        <figure class="fig photo">
+          <img src="figures/cloud-classification.jpg" alt="Cloudy webcam image of Cleveland with the clear-day summit outline overlaid" loading="lazy">
+          <figcaption>Cloud classification: the dashed line is the summit on a clear day; the purple line is what the model can still see.</figcaption>
+        </figure>
+        <figure class="fig photo">
+          <img src="figures/plume-mask.jpg" alt="Webcam image with the plume segmentation mask, vent and centroid marked" loading="lazy">
+          <figcaption>Plume mask from the fine-tuned model. The line from the vent to the plume centroid gives its direction.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="results">
+    <div class="wrap">
+      <div class="prose">
+        <p class="kicker">Results</p>
+        <h2>What we found</h2>
+
+        <h3><span class="n">01</span>Cloudy scans show higher emission rates, but no jump when the sky changes</h3>
+        <p>Across the full record, cloudy scans had higher emission rates at both scanners. Geometric means were 3.3 vs 2.6 kg/s at CLNE and 3.8 vs 3.2 kg/s at CLES, roughly 20–25% higher under cloud. Cloudy scans also far outnumbered clear ones (4,927 vs 1,623 at CLNE; 2,583 vs 458 at CLES).</p>
+      </div>
+      <figure class="fig">
+        <img src="figures/so2-clear-vs-cloudy.png" alt="Density curves of SO2 emission rate for clear and cloudy scans at CLNE and CLES" loading="lazy">
+        <figcaption>Distribution of SO₂ emission rates for <span style="color:var(--clear);font-weight:600">clear</span> and <span style="color:var(--cloudy);font-weight:600">cloudy</span> scans. Dashed lines mark geometric means.</figcaption>
+      </figure>
+      <div class="prose">
+        <p>Wind was a likely confounder, since stormy weather and strong wind tend to go together. So we split the scans into eight wind-direction sectors and three wind-speed bands and computed the cloudy-to-clear ratio in each bin. Cloudy scans still read higher in most bins, including those pointing toward each scanner.</p>
+      </div>
+      <figure class="fig">
+        <img src="figures/wind-direction-ratio.png" alt="Polar plots of the cloudy-to-clear emission rate ratio by wind direction and speed for CLNE and CLES" loading="lazy">
+        <figcaption>Cloudy-to-clear emission-rate ratio by modeled wind direction (sectors) and wind speed (rings). Purple: cloudy higher; green: clear higher. West and southwest bins are probably wind-model errors (see <a href="#caveats">caveats</a>).</figcaption>
+      </figure>
+      <div class="prose">
+        <p>Next we looked within individual days. For every day the sky changed, we normalized SO₂ to that day's median and tracked it for two hours either side of the change. If clouds directly raised the readings, SO₂ should step up when the view turned cloudy and step down when it cleared. The data are noisy, but there is no sustained shift either way: clouds do not cause a large, immediate change in measured SO₂, though a smaller effect is hard to rule out.</p>
+      </div>
+      <figure class="fig">
+        <img src="figures/sky-change.png" alt="SO2 relative to the daily median in the two hours before and after the sky turns cloudy or clears" loading="lazy">
+        <figcaption>SO₂ relative to the day's median, two hours before and after the sky changed. No sustained step in either direction.</figcaption>
+      </figure>
+      <div class="prose">
+        <div class="callout">
+          <h4>So why might cloudy scans still read higher?</h4>
+          <p>Low clouds scatter light into the scanner's line of sight that never passed through the plume. This <em>light dilution</em> lowers the measured SO₂ columns. But an emission rate depends on the total SO₂ summed across the plume cross section, not on the peak.</p>
+          <p>Simulations by Kushner et al. (2025) show that as low clouds thicken, the plume appears increasingly wide while its peak columns drop. A wider, flatter plume can add up to more total SO₂ even though no single measurement is higher. Thanks to Christoph Kern for pointing to this mechanism.</p>
+        </div>
+
+        <h3><span class="n">02</span>Low wind speeds likely lead to underestimates</h3>
+        <p>In an ideal measurement, the emission rate would not depend on wind speed: stronger wind spreads the same SO₂ over a longer stretch of plume, and multiplying by wind speed cancels that out. At Cleveland it does depend on wind speed. Emission rates rise roughly logarithmically and level off around 10 m/s. The fit across individual scans is loose (R² of 0.15 for clear and 0.11 for cloudy), but the median in each 2 m/s band climbs steadily below 10 m/s.</p>
+      </div>
+      <figure class="fig">
+        <img src="figures/so2-vs-wind-speed.png" alt="Scatter of SO2 emission rate against wind speed with logarithmic fits for clear and cloudy scans and band medians" loading="lazy">
+        <figcaption>SO₂ emission rate vs. wind speed at CLNE. Diamonds are medians per 2 m/s band; the orange line is a fit through the medians from 0 to 10 m/s.</figcaption>
+      </figure>
+      <div class="prose">
+        <p>Two likely reasons:</p>
+        <ul class="bullets">
+          <li><strong>The plume isn't well defined.</strong> In light wind the plume drifts rather than streams, so a scan may not capture the whole cross section.</li>
+          <li><strong>Plume height assumptions.</strong> The emission rate depends on the plume's height, or its distance from the scanner (equation 28 in Kern, 2025). Light wind lets plumes rise; strong wind pushes them down to hug the ground. The USGS data release corrects for this with an empirical relationship developed for Cleveland by Skye Kushner, but no correction is perfect.</li>
+        </ul>
+
+        <h3><span class="n">03</span>Plume size is not a proxy for SO₂</h3>
+        <p>Linear and quadratic fits between plume size (as a share of the image) and SO₂ emission rate both gave R² = 0.002. The visible plume is mostly condensed water vapor, and how big it looks depends heavily on humidity and temperature, not just on what the volcano is releasing.</p>
+      </div>
+      <figure class="fig">
+        <img src="figures/plume-size-vs-so2.png" alt="Scatter of SO2 emission rate against visible plume size with flat linear and quadratic fits" loading="lazy">
+        <figcaption>SO₂ emission rate vs. plume size as a share of the image. Both fits have R² = 0.002.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="block" id="caveats">
+    <div class="wrap prose">
+      <p class="kicker">Limitations</p>
+      <h2>Caveats</h2>
+      <ul class="bullets">
+        <li><strong>Modeled wind is not measured wind.</strong> Wind comes from ERA5, a global reanalysis, which is sometimes wrong. Scans where the modeled plume blows west or southwest, away from both scanners, most likely reflect wind-model errors.</li>
+        <li><strong>Measurement geometry varies.</strong> This analysis used every scan in the data release, including ones with less favorable plume-scanner geometry.</li>
+        <li><strong>One volcano, daylight only.</strong> The visible camera only works in daylight, and everything here comes from a single site. Plume size in the image also depends on viewing angle and whether the plume is blowing toward or away from the camera.</li>
+      </ul>
+      <h3>What's next</h3>
+      <p>Repeat the analysis on only the highest-quality DOAS scans: a filtered subset that drops scans where the modeled wind direction doesn't match the detected plume position, and screens on how close the plume center is to directly overhead the scanner.</p>
+    </div>
+  </section>
+
+  <section class="block" id="takeaways">
+    <div class="wrap">
+      <p class="kicker">Takeaways</p>
+      <h2>In short</h2>
+      <div class="takeaways">
+        <div><strong>Cloudy-day data are usable.</strong>Low clouds over the vent don't cause a sudden shift in measured SO₂, though the ~20–25% overall gap is worth tracking.</div>
+        <div><strong>Watch the low-wind scans.</strong>Below ~10 m/s, poorly defined plumes and plume-height assumptions likely pull emission rates down.</div>
+        <div><strong>Webcams add context, not gas data.</strong>They show visibility, plume direction and weather, but plume size can't replace a DOAS.</div>
+      </div>
+      <p class="muted">More broadly, a general-purpose segmentation model, fine-tuned for one volcano, turned years of hourly webcam images into quantitative data without anyone labeling frames by hand. That approach could carry over to other monitored volcanoes.</p>
+    </div>
+  </section>
+
+  <section class="block" id="code">
+    <div class="wrap prose">
+      <p class="kicker">Reproduce</p>
+      <h2>Code, data and weights</h2>
+      <p>Every figure on this page is generated by a script in <a href="https://github.com/Connor847/cleveland-so2-webcam-doas/tree/main/analysis"><code class="inline">analysis/</code></a>, from the two data tables in the repository.</p>
+      <div class="code">
+        <div class="code-head"><span>bash</span><button class="copy" type="button">Copy</button></div>
+<pre>git clone https://github.com/Connor847/cleveland-so2-webcam-doas.git
+cd cleveland-so2-webcam-doas/analysis
+python3 -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt
+python3 make_all.py        # writes every figure to analysis/figures/</pre>
+      </div>
+      <table class="data">
+        <thead><tr><th>File</th><th>What it is</th></tr></thead>
+        <tbody>
+          <tr><td>FullTimeSeriesCleveland.csv</td><td>16,137 DOAS scans from CLNE and CLES: SO₂ emission rate, ERA5 wind, plume height and position. From the <a href="https://doi.org/10.5066/P13A7PE2">USGS data release</a> (public domain).</td></tr>
+          <tr><td>Cleveland_Full_Plume_Analysis_expanded.csv</td><td>3,602 CLNE webcam images run through the fine-tuned model: summit visibility, plume coverage and plume direction.</td></tr>
+          <tr><td>VIGIAPlumeNet_cleveland_finetuned.pth</td><td>Fine-tuned weights (89 MB, PyTorch state dict, DINOv2 ViT-S/14 with registers), on the <a href="https://github.com/Connor847/cleveland-so2-webcam-doas/releases/latest">releases page</a>. See <a href="https://github.com/Connor847/cleveland-so2-webcam-doas/tree/main/model">model/README</a> to run it.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="block" id="cite">
+    <div class="wrap prose">
+      <p class="kicker">Cite</p>
+      <h2>Cite this work</h2>
+      <div class="code">
+        <div class="code-head"><span>BibTeX</span><button class="copy" type="button">Copy</button></div>
+<pre>@misc{feldman2026cleveland,
+  title        = {Combining Visible Imagery and Scanning {DOAS} to
+                  Assess Data Quality and Plume Behavior at
+                  Cleveland Volcano, Alaska},
+  author       = {Feldman, Connor and Lev, Einat and Kern, Christoph and
+                  Kushner, Skye and Plank, Terry},
+  howpublished = {AGU Fall Meeting},
+  year         = {2026},
+  url          = {https://connor847.github.io/cleveland-so2-webcam-doas/}
+}</pre>
+      </div>
+
+      <h3>Acknowledgements</h3>
+      <p class="muted">Thanks to the AVERT team, to Dr. Kern, Dr. Kushner and Dr. Plank for their expertise and advice, and especially to Dr. Lev for advising me. AVERT is funded by the Gordon and Betty Moore Foundation.</p>
+
+      <h3>References</h3>
+      <ol class="refs">
+        <li>Giffard-Roisin, S., et al. (2026). VIGIA-PlumeNet. <em>Volcanica</em>, 9(1), 259–268. CC BY 4.0.</li>
+        <li>Hersbach, H., et al. (2020). The ERA5 global reanalysis. <em>Quarterly Journal of the Royal Meteorological Society</em>, 146, 1999–2049.</li>
+        <li>Kern, C. (2025). <em>Journal of Volcanology and Geothermal Research</em>, 468, 108423.</li>
+        <li>Kern, C., Kushner, D.S., Lerner, A., Lopez, T.M., Boyce, E.S., Kaufman, M., Parker, T.J., and Brewster, I. (2026). NOVAC scanning DOAS spectral data and derived sulfur dioxide emission rates for Mount Cleveland, Alaska. U.S. Geological Survey data release. <a href="https://doi.org/10.5066/P13A7PE2">doi:10.5066/P13A7PE2</a></li>
+        <li>Kushner, D.S., Lopez, T., Kern, C., Arellano, S., Pérez, N.M., and Barrancos, J. (2025). The ghost plume phenomenon and its impact on zenith-facing remote sensing measurements of volcanic SO₂ emission rates. <em>Journal of Volcanology and Geothermal Research</em>, 457, 108217. <a href="https://doi.org/10.1016/j.jvolgeores.2024.108217">doi:10.1016/j.jvolgeores.2024.108217</a></li>
+        <li>Kushner, D.S. (2023). PhD dissertation, University of Alaska Fairbanks. <a href="https://scholarworks.alaska.edu/uaf_grad_geosci/311">ScholarWorks</a></li>
+        <li>Wallace, P.J. (2001). <em>Journal of Volcanology and Geothermal Research</em>, 108, 85–106.</li>
+      </ol>
+    </div>
+  </section>
+  <section class="block links" id="links">
+    <div class="wrap">
+      <p class="kicker">Links</p>
+      <h2>Code, weights and data</h2>
+      <div class="buttons">
+        <a class="btn primary" href="https://github.com/Connor847/cleveland-so2-webcam-doas">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          Code
+        </a>
+        <a class="btn" href="https://github.com/Connor847/cleveland-so2-webcam-doas/releases/latest">Model weights</a>
+        <a class="btn" href="https://github.com/Connor847/cleveland-so2-webcam-doas/tree/main/analysis/data">Data</a>
+        <a class="btn" href="https://doi.org/10.5066/P13A7PE2">USGS DOAS data</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Connor Feldman · AVERT · Lamont-Doherty Earth Observatory · 2026</span>
+    <span><a href="https://www.connorfeldman.com">connorfeldman.com</a> · <a href="https://github.com/Connor847/cleveland-so2-webcam-doas">Code &amp; reproducibility</a></span>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.closest('.code').querySelector('pre').innerText;
+      var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1600); };
+      if (navigator.clipboard) { navigator.clipboard.writeText(text).then(done, function () {}); }
+    });
+  });
+</script>
+</body>
+</html>
