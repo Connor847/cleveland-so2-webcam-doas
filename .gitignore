@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# Figure output (regenerate with analysis/make_all.py)
+analysis/figures/
+
+# Model weights are attached to a GitHub Release, not committed
+*.pth
+*.pt
